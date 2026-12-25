@@ -32,6 +32,12 @@ small{color:var(--soft);display:block}.ok,.bad{font-size:12px;font-weight:600}.o
 .float{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px;display:flex;gap:4px;z-index:5}.float button{border:0}
 main{padding-bottom:90px}
 #gslot{position:relative;z-index:0;border-radius:14px;overflow:hidden}
+.float{left:0;right:0;bottom:0;transform:none;border-radius:0;border-width:1px 0 0;justify-content:space-around;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}
+.float button{background:none;color:var(--soft);font-size:11px;border-radius:8px}.float span{display:block;font-size:22px}.float .act{color:var(--acc)}
+.stories{display:flex;gap:12px;overflow-x:auto;padding:12px 0 4px}.stories button{flex:none;width:76px;border:0;background:none;padding:0;font-size:11px;font-weight:400;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+i{font-style:normal}.stories i,.ava{display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--land);font-weight:800}
+.stories i{width:64px;height:64px;margin:0 auto 4px;font-size:22px;border:3px solid var(--line)}.stories i.ring{border-color:var(--acc)}.ava{width:42px;height:42px}
+.post{border-radius:12px}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -55,7 +61,11 @@ let db={shops:[
  mk(7,'Salon Derb Sultan','Derb Sultan',33.566,-7.595,1,'expired')],reqs:[],mine:null};
 const KEY='hala9';
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.shops)db=s}catch(e){}
-let show='map',sort='near',find='',lang='fr',view='find',filter='men',sel=null,my=0,addr='';
+let show='list',sort='near',find='',lang='fr',view='find',filter='men',sel=null,my=0,addr='';
+function setLang(l){lang=l;try{localStorage.setItem('hala9l',l)}catch(e){}draw()}
+try{const l=localStorage.getItem('hala9l');if(l in L)lang=l}catch(e){}
+const AR={'Maârif':'المعاريف','Hay Hassani':'الحي الحسني','Aïn Chock':'عين الشق','Sidi Maârouf':'سيدي معروف','Derb Sultan':'درب السلطان'};
+const area=a=>lang==='ar'&&AR[a]||a;
 const t=k=>T[k][L[lang]];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const you={lat:33.570,lng:-7.635};
@@ -113,14 +123,14 @@ function createShop(){if(!valid()||!reg.name.trim())return;const id=db.shops.len
 function welcome(){return `<div class="card"><div class="row"><input class="grow" placeholder="${x('fname')}" autocomplete="name" value="${esc(me.name)}" oninput="me.name=this.value"><input class="grow" type="tel" autocomplete="tel" placeholder="${x('phone')}" value="${esc(me.phone)}" oninput="me.phone=this.value"></div>${warn?`<p class="bad">${x('bad')}</p>`:''}</div><div class="card"><h2>${x('who')}</h2><div class="row">${btn(x('man'),"pick('m')",'go grow')}${btn(x('woman'),"pick('w')",'go grow')}</div></div>
  <div class="card"><h2>${x('owner')}</h2>${db.own!=null?btn(x('mine'),`if(valid())setUser({role:'owner',shop:${db.own},name:me.name,phone:me.phone})`,'go'):''}
  <div class="row" style="margin-top:8px"><input class="grow" placeholder="${x('sname')}" value="${esc(reg.name)}" oninput="reg.name=this.value">
- <select onchange="reg.area=this.value">${Object.keys(AREAS).map(a=>`<option ${reg.area===a?'selected':''}>${a}</option>`).join('')}</select></div>
+ <select onchange="reg.area=this.value">${Object.keys(AREAS).map(a=>`<option value="${a}" ${reg.area===a?'selected':''}>${area(a)}</option>`).join('')}</select></div>
  <div class="row" style="margin-top:8px">${btn(x('forM'),'reg.w=false;draw()',reg.w?'':'on')}${btn(x('forW'),'reg.w=true;draw()',reg.w?'on':'')}${btn((reg.home?'✓ ':'')+x('atHome'),'reg.home=!reg.home;draw()',reg.home?'on':'')}</div>
  <p>${btn(x('create'),'createShop()','go')}</p></div>`}
 function finder(){
  let h='';const m=db.mine;
  if(m)h+=`<div class="card"><b>${db.shops[m.i].name}</b>: ${m.ahead} ${t('ahead')} ${m.ahead<=2?`<div class="ok">${t('turn')}</div>`:''}${btn(t('leave'),'leave()')}</div>`;
  if(sel!==null){const s=db.shops[sel],w=s.q.length*20;
-  return h+`<div class="card">${btn(t('back'),'sel=null;draw()')}<h2>${s.name}</h2><small>${s.area}, ${km(s).toFixed(1)} km</small>${status(s)}<p><a style="color:#60a5fa" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}">Google Maps ↗</a></p>
+  return h+`<div class="card">${btn(t('back'),'sel=null;draw()')}<h2>${s.name}</h2><small>${area(s.area)}, ${km(s).toFixed(1)} km</small>${status(s)}<p><a style="color:#60a5fa" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}">Google Maps ↗</a></p>
   ${(s.w?[['Haircut',80],['Brushing',60],['Color',200]]:[['Haircut',40],['Beard',20]]).map(([n,p])=>`<div class="row"><span class="grow">${t(n)}</span><b>${p} MAD</b></div>`).join('')}
   <p><b>${s.q.length}</b> ${t('wait')}, ~${w} ${t('min')}</p>${btn(t('join'),`join(${sel})`,'go',!s.open||!!m)}
   <h2>${t('book')}</h2><div class="row">${s.slots.map(x=>btn(s.booked.includes(x)?`${x} ${t('booked')}`:x,`book('${x}')`,'',s.booked.includes(x))).join('')}</div>
@@ -128,14 +138,16 @@ function finder(){
  return h+`<h1>${x('title')}</h1><div class="row" style="margin:10px 0"><input class="grow" placeholder="${x('search')}" value="${esc(find)}" oninput="find=this.value;document.getElementById('res').innerHTML=results()"></div>
  <div class="row">${[user&&user.g==='w'?'women':'men','home'].map(f=>btn(t(f),`filter='${f}';draw()`,filter===f?'on':'')).join('')}</div>
  <div class="row" style="margin-top:8px">${['near','short','only'].map(f=>btn(x(f),`sort='${f}';draw()`,sort===f?'on':'')).join('')}</div><div id="res">${results()}</div>
- <div class="float">${['list','map'].map(v=>btn(x(v),`show='${v}';draw()`,show===v?'on':'')).join('')}</div>`}
+ <nav class="float">${[['list','🏠',x('list')],['map','📍',x('map')]].map(([v,i,n])=>btn(`<span>${i}</span>${n}`,`show='${v}';sel=null;draw()`,show===v?'act':'')).join('')}${btn(`<span>👤</span>${x('out')}`,'setUser(null)')}</nav>`}
 const x=k=>X2[k][L[lang]];
 function results(){
  const list=db.shops.filter(s=>s.sub!=='expired'&&!!s.w===(!!user&&user.g==='w')&&(filter!=='home'||s.home)&&(sort!=='only'||s.open)&&(s.name+' '+s.area).toLowerCase().includes(find.trim().toLowerCase()))
   .sort((a,b)=>sort==='short'?(b.open-a.open)||a.q.length-b.q.length:km(a)-km(b));
- return (show==='map'?`<div class="card" style="padding:6px">${map(list)}</div>`:'')+`<div class="cols">${list.map(s=>`<div class="card"><div class="row"><b class="grow">${s.name}</b>${status(s)}</div><small>${s.area} · ${km(s).toFixed(1)} km</small>
- <div class="stats"><div><small>${x('file')}</small><b>${s.open?s.q.length:'–'}</b></div><div><small>${x('att')}</small><b style="color:#fb923c">${s.open?s.q.length*20+' '+t('min'):'–'}</b></div><div><small>${t('next')}</small><b>${nextSlot(s)}</b></div></div>
- <div class="row"><span class="grow">${x('from')} <b>${s.w?60:20} MAD</b></span>${btn(x('see'),`sel=${s.id};draw()`)}</div></div>`).join('')||'<p>–</p>'}</div>`}
+ if(show==='map')return `<div class="card" style="padding:6px">${map(list)}</div>`;
+ return `<div class="stories">${list.map(s=>`<button onclick="sel=${s.id};draw()"><i class="${s.open?'ring':''}">${s.name.trim().split(' ').pop()[0]}</i>${s.name}</button>`).join('')}</div>
+ <div class="cols">${list.map(s=>`<div class="card post"><div class="row"><i class="ava">${s.name.trim().split(' ').pop()[0]}</i><div class="grow"><b>${s.name}</b><small>${area(s.area)} · ${km(s).toFixed(1)} km</small></div>${status(s)}</div>
+ <div class="stats"><div><small>${x('file')}</small><b>${s.open?s.q.length:'–'}</b></div><div><small>${x('att')}</small><b style="color:#d9730d">${s.open?s.q.length*20+' '+t('min'):'–'}</b></div><div><small>${t('next')}</small><b>${nextSlot(s)}</b></div></div>
+ <div class="row"><span class="grow">${x('from')} <b>${s.w?60:20} MAD</b></span>${btn(x('see'),`sel=${s.id};draw()`,'go')}</div></div>`).join('')||'<p>–</p>'}</div>`}
 function dashboard(){const s=db.shops[my];
  return `<div class="card"><h2>${s.name}</h2>
  <p><span class="badge ${s.sub==='expired'?'bad':'ok'}">${t(s.sub)}</span></p>${btn(s.open?t('open'):t('closed'),`db.shops[${my}].open=!db.shops[${my}].open;save()`,s.open?'on':'')}
@@ -144,8 +156,8 @@ function dashboard(){const s=db.shops[my];
  <div class="card"><h2>${t('req')}</h2>${db.reqs.filter(r=>r.i===my).map(r=>`<div>${esc(r.addr)}</div>`).join('')||'–'}<h2>${t('test')}</h2><div class="row">${['trial','active','expired'].map(v=>btn(v,`db.shops[${my}].sub='${v}';save()`,s.sub===v?'on':'')).join('')}</div></div></div>`}
 function draw(){
  document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
- document.getElementById('app').innerHTML=`<div class="row"><span class="logo">✂</span><h1 class="grow">Hala9</h1>${Object.keys(L).map(l=>btn(l.toUpperCase(),`lang='${l}';draw()`,lang===l?'on':'')).join('')}</div>
- ${user?`<div class="row">${btn(x('out'),'setUser(null)')}</div>`:''}
+ document.getElementById('app').innerHTML=`<div class="row"><span class="logo">✂</span><h1 class="grow">Hala9</h1>${Object.keys(L).map(l=>btn(l.toUpperCase(),`setLang('${l}')`,lang===l?'on':'')).join('')}</div>
+ ${user&&user.role==='owner'?`<div class="row">${btn(x('out'),'setUser(null)')}</div>`:''}
  ${!user?welcome():user.role==='owner'?dashboard():finder()}<small style="margin:14px 0">${t('note')}</small>`}
 if(typeof window!=='undefined'&&window.L&&!GKEY){new MutationObserver(mountMap).observe(document.getElementById('app'),{childList:true,subtree:true})}
 if(GKEY){new MutationObserver(mountMap).observe(document.getElementById('app'),{childList:true,subtree:true});
